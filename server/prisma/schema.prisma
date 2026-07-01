@@ -1,0 +1,72 @@
+// This is your Prisma schema file for MongoDB,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(auto()) @map("_id") @db.ObjectId
+  email     String     @unique
+  name      String
+  year      String   // e.g. "2nd Year"
+  branch    String   // e.g. "Computer Science"
+  karma     Int      @default(0)
+  streak    Int      @default(1)
+  createdAt DateTime @default(now())
+  
+  // Relations
+  resources     Resource[]
+  upvotes       Upvote[]
+  notifications Notification[]
+}
+
+model Resource {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  title        String
+  description  String
+  category     String   // e.g. "Study", "Lost & Found"
+  isAnonymous  Boolean  @default(false)
+  location     String?
+  locationPin  String?  // maps to custom pins
+  contactInfo  String?
+  expiryDate   String?  // stores ISO string or null
+  createdAt    DateTime @default(now())
+  
+  // Relations
+  author       User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  authorId     String   @db.ObjectId
+  upvotes      Upvote[]
+}
+
+model Upvote {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String   @db.ObjectId
+  resourceId String   @db.ObjectId
+  createdAt  DateTime @default(now())
+
+  // Relations
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  // A user can upvote a resource only once
+  @@unique([userId, resourceId])
+}
+
+model Notification {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  title     String
+  message   String
+  type      String   // "upvote", "reply", "match", "expiry"
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
